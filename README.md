@@ -12,10 +12,9 @@ loop itself.
 - **91.7% measured at 50W** — stage 1 on real hardware (VSCODE-ESP32-hv-boost);
   97.1% simulated at 47W for the next iteration (GaN, vendor models
   checked against their own datasheets to 0.5%, losses closed to 1.7%)
-- **100% identical connector (56/56)** across two different C2000 MCU
-  packages in KICAD-C2000-devkit, generated from a single Markdown pin
-  spec rather than hand-drawn in KiCad — later abandoned on the
-  powershield carrier once the two devkits needed different connectors
+- **100 W USB-C PD carrier board** (KICAD-C2000-powershield) for C2000 and
+  ESP32-C6, isolated rails, 4 layers, ERC and DRC clean — laid out so that
+  every SMD part sits on one side: one stencil, one reflow, at home
 - Natural-language drone control: a Jetson-hosted LLM turns French
   voice/text instructions into MAVLink commands, with real-time YOLOv8
   detection over a long-range video downlink
@@ -78,7 +77,7 @@ superviseur qui pilote.
 |---|---|
 | [**KICAD-C2000-float-flyback**](https://github.com/Nicolboy/KICAD-C2000-float-flyback) | alimentation filaments (HT), carte KiCad 10 |
 | **KICAD-HV** | alimentation tension d'anode (200–500 V, boost double étage), carte KiCad 10 — dépôt non public |
-| [**KICAD-C2000-devkit**](https://github.com/Nicolboy/KICAD-C2000-devkit) | shield d'isolation et cartes devkit, KiCad 10 |
+| [**KICAD-C2000-devkit**](https://github.com/Nicolboy/KICAD-C2000-devkit) | cartes devkit C2000 (F28P551, F28P550), KiCad 10 |
 | [**KICAD-C2000-powershield**](https://github.com/Nicolboy/KICAD-C2000-powershield) | carte d'alimentation USB-C PD, liaison devkit/cartes filles, KiCad 10 |
 | [**CCS-C2000-hv-boost**](https://github.com/Nicolboy/CCS-C2000-hv-boost) | firmware TMS320F28027 — deux étages boost, 11–25 V → 500 V |
 | [**VSCODE-ESP32-hv-boost**](https://github.com/Nicolboy/VSCODE-ESP32-hv-boost) | ESP32-C3 — pont série, IHM OLED, API HTTP — étage 1 testé, **91,7 % mesuré à 50 W** |
@@ -100,16 +99,14 @@ et locale** via une logique rapide dédiée : comparateurs analogiques et
 Trip Zone, 30 ns pour le comparateur seul, qualifiés à environ 0,5 µs sur
 mesure pour ignorer les pointes de commutation.
 
-<p align="center"><img src="doc/devkit_B_F28P551.png" width="175" alt="Devkit F28P551"></p>
+<p align="center"><img src="doc/devkit_C_F28P550.png" width="175" alt="Devkit F28P550"></p>
 
-**Carte de contrôle** : cette carte de contrôle PWM/ADC est dessinée pour
-deux microcontrôleurs différents — F280037 et F28P551 — avec un connecteur
-**identique à 100 % (56/56 broches)** dans KICAD-C2000-devkit. Son brochage
-est décrit en Markdown, les symboles KiCad en sont générés : les règles de
-conception deviennent exécutables au lieu d'être seulement écrites. Sur la
-carte d'alimentation qui a succédé au shield (KICAD-C2000-powershield), le
-connecteur du devkit F28P551 a changé (décision #25) : les deux devkits ne
-sont plus interchangeables sur ce shield-là. La boucle de régulation est
+**Carte de contrôle** : cette carte PWM/ADC existe en deux versions routées
+et interchangeables, F28P551 et F28P550 — la seconde porte une unité de calcul
+pour réseaux de neurones (NPU). Leurs deux embases 2 × 24 ont une masse en
+face de chaque signal. Le brochage est décrit en Markdown et les symboles
+des microcontrôleurs en sont générés : les règles de conception deviennent
+exécutables au lieu d'être seulement écrites. La boucle de régulation est
 intégralement logicielle, dans le firmware de ces microcontrôleurs de la
 famille C2000 Texas Instruments, spécialisés dans la conversion d'énergie.
 
@@ -119,7 +116,8 @@ famille C2000 Texas Instruments, spécialisés dans la conversion d'énergie.
 USB-C Power Delivery contrôlée de 100 W. Elle permet de connecter les
 cartes filles de conversion à découpage au microcontrôleur et de les
 alimenter. Elle porte aussi la carte ESP32 et un écran OLED pour la
-visualisation et le paramétrage. Une page HTML accessible via hotspot
+visualisation et le paramétrage. Tous les composants CMS sont sur le dessus,
+pour un montage à la maison avec un seul pochoir. Une page HTML accessible via hotspot
 Wi-Fi permet de contrôler les tensions et de visualiser les états et
 paramètres des cartes filles.
 
@@ -236,8 +234,8 @@ l'ordre où ils ont été franchis.
 
 Une part du travail est faite avec un agent : lecture de datasheets, extraction
 des contraintes, rédaction des spécifications, génération de symboles, pose des
-composants. **Le placement et le routage restent manuels** — ils encodent des
-choix qu'aucun script ne devine sur une chaîne de mesure de courant.
+composants. Le placement et le routage sont faits ou repris à la main, puis
+contrôlés par script.
 
 C'est documenté, avec les pièges rencontrés et leur signature, dans
 [methode-kicad-claude.md](https://github.com/Nicolboy/KICAD-C2000-devkit/blob/main/doc/methode-kicad-claude.md).
@@ -267,7 +265,7 @@ plan de masse · DRC / ERC · Gerber · nomenclature *(BOM)* · empreintes ·
 modèles 3D · contraintes de fabrication *(DFM)* · kicad-cli · API kipy
 
 **Embarqué** — C · microcontrôleur · Texas Instruments C2000 · TMS320F28027 ·
-F280037 · F28P551 · MSP430 · MSPM0 · ARM Cortex-M0+ · ESP32-C3 ·
+F280037 · F28P551 · F28P550 · MSP430 · MSPM0 · ARM Cortex-M0+ · ESP32-C3 ·
 Code Composer Studio · ESP-IDF · SysConfig · PWM · ADC · régulation
 numérique · boucle de contrôle · écriture directe de registres ·
 auto-étalonnage en flash · USB-C Power Delivery · I²C · SPI · UART
